@@ -38,11 +38,17 @@ const userSchema = new mongoose.Schema(
     },
     gender: {
       type: String,
-      validate(value) {
-        if (!["male", "female", "others"].includes(value)) {
-          throw new Error(`${value} as a gender is not allowed.`);
-        }
+      lowercase: true,
+      trim: true,
+      enum: {
+        values: ["male", "female", "other"],
+        message: "{VALUE} is not a valid gender.",
       },
+      // validate(value) {
+      //   if (!["male", "female", "others"].includes(value)) {
+      //     throw new Error(`${value} as a gender is not allowed.`);
+      //   }
+      // },
     },
     bioDescription: {
       type: String,

@@ -1,4 +1,6 @@
 import validator from "validator";
+import User from "../models/user.js";
+import Request from "../models/requests.js";
 
 const validateSignup = (req) => {
   if (!req?.firstName) {
@@ -21,7 +23,7 @@ const validateLogin = (req) => {
 };
 
 const validateProfileEdit = (req) => {
-  if(req.body.firstName.length < 4) return false
+  if (req.body.firstName.length < 4) return false;
   const allowedEditFields = [
     "firstName",
     "lastName",
@@ -39,4 +41,46 @@ const validateProfileEdit = (req) => {
   return isAllowed ? true : false;
 };
 
-export { validateSignup, validateLogin, validateProfileEdit };
+const validateConnectionRequest = async (req) => {
+  try {
+    const { status, userId: toReqId } = req.params;
+    const fromReqId = req?.user?._id;
+
+    const acceptableStatuses = ["interested", "ignored"];
+    if (!acceptableStatuses.includes(status)) {
+      throw new Error("Invalid status value.");
+    }
+
+    if (fromReqId.equals(toReqId)) {
+      throw new Error("You cannot send connection request to yourself.");
+    }
+
+    const user = await User.findById(toReqId);
+    if (!user) {
+      throw new Error(
+        "The user you are trying to connect with does not exist.",
+      );
+    }
+
+    const requestAlreadyExist = await Request.find({
+      $or: [
+        { fromReqId, toReqId },
+        { fromReqId: toReqId, toReqId: fromReqId },
+      ],
+    });
+    // if (requestAlreadyExist && requestAlreadyExist[0]?.status == status) {
+    if (requestAlreadyExist.length>0) {
+      throw new Error("Request already exist.");
+    }
+  } catch (error) {
+    throw new Error(error.message);
+  }
+};
+
+
+export {
+  validateSignup,
+  validateLogin,
+  validateProfileEdit,
+  validateConnectionRequest,
+};

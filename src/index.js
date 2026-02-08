@@ -3,13 +3,24 @@ dotenv.config();
 
 import express from "express";
 import cookieParser from "cookie-parser";
+import http from "http";
+import { Server } from "socket.io";
 
 import connectDB from "./config/databaseConnection.js";
 import authRouter from "./routes/authRouter.js";
 import profileRouter from "./routes/profileRouter.js";
 import requestRouter from "./routes/requestRouter.js";
+import userRouter from "./routes/userRouter.js";
+import "./utils/cronJob.js";
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["Get", "Post"],
+  },
+});
 
 app.use(express.json());
 app.use(cookieParser());
@@ -17,15 +28,36 @@ app.use(cookieParser());
 app.use("/", authRouter);
 app.use("/profile", profileRouter);
 app.use("/request", requestRouter);
+app.use("/user", userRouter);
 
 app.use("/", (err, req, res, next) => {
   res.status(500).send("Something went wrong, please try again!");
 });
 
+io.on("connection", (socket) => {
+  console.log("A user connected: ", socket.id);
+
+  // receive message from client
+  socket.on("send_message", (data) => {
+    console.log("message received at server ", data);
+
+    // Broadcast the saved message to ALL connected clients
+    io.emit('receive_message', data); // To everyone
+
+
+    //  Or, broadcast to everyone EXCEPT the original sender
+    // socket.broadcast.emit("receive_message", data);
+  });
+
+  socket.on("disconnect", () => {
+    console.log("User disconnected: ", socket.id);
+  });
+});
+
 connectDB()
   .then(() => {
     console.log("database connected successfully");
-    app.listen(3000, () => {
+    server.listen(3000, () => {
       console.log("Server is running on http://localhost:3000");
     });
   })

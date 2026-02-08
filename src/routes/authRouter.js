@@ -15,12 +15,12 @@ authRouter.post("/signup", async (req, res) => {
       throw new Error("User already exist.");
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    // const passwordHash = await bcrypt.hash(password, 10);
     const user = new User({
       firstName,
       lastName,
       emailId,
-      password: passwordHash,
+      password,
     });
     await user.save();
     res.json({
