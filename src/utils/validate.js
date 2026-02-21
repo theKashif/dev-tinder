@@ -14,7 +14,7 @@ const validateSignup = (req) => {
 
 const validateLogin = (req) => {
   if (!req.emailId) {
-    throw new Error("Email is reuired.");
+    throw new Error("Email is required.");
   } else if (!validator.isEmail(req?.emailId)) {
     throw new Error("Please enter a valid email.");
   } else if (!req?.password) {

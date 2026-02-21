@@ -34,7 +34,7 @@ authRouter.post("/signup", async (req, res) => {
   }
 });
 
-authRouter.get("/login", async (req, res) => {
+authRouter.post("/login", async (req, res) => {
   try {
     validateLogin(req?.body);
     const { emailId, password } = req?.body;
