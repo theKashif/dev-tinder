@@ -31,6 +31,31 @@ userRouter.get("/requests", userAuth, async (req, res) => {
   }
 });
 
+userRouter.get("/pending-requests", userAuth, async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    const requests = await Request.find({
+      fromReqId: userId,
+      status: "interested",
+    }).populate("toReqId", USER_SAFE_DATA);
+    if (!requests) throw new Error("No requests found.");
+
+    res.json({
+      message:
+        requests.length > 0
+          ? "Connection requests fetched."
+          : "No requests found.",
+      data: requests,
+    });
+  } catch (error) {
+    res.status(400).json({
+      message: "Error processing request.",
+      error: error.message,
+    });
+  }
+});
+
 userRouter.get("/connections", userAuth, async (req, res) => {
   try {
     const userId = req.user._id;
@@ -100,7 +125,7 @@ userRouter.get("/feed", userAuth, async (req, res) => {
     res.json({
       message: "Feed data fetched.",
       //   length: users.length,
-      data: usersForFeed,
+      feeds: usersForFeed,
     });
   } catch (error) {
     res.status(400).json({
