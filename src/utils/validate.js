@@ -69,7 +69,7 @@ const validateConnectionRequest = async (req) => {
       ],
     });
     // if (requestAlreadyExist && requestAlreadyExist[0]?.status == status) {
-    if (requestAlreadyExist.length>0) {
+    if (requestAlreadyExist.length > 0) {
       throw new Error("Request already exist.");
     }
   } catch (error) {
@@ -77,10 +77,29 @@ const validateConnectionRequest = async (req) => {
   }
 };
 
+const isConnectedUser = async (senderId, receiverId) => {
+  const connection = await Request.findOne({
+    status: "accepted",
+    $or: [
+      {
+        fromReqId: senderId,
+        toReqId: receiverId,
+      },
+      {
+        fromReqId: receiverId,
+        toReqId: senderId,
+      },
+    ],
+  });
+  if (!connection) {
+    throw new Error("Users must be connected to send messages.");
+  }
+};
 
 export {
   validateSignup,
   validateLogin,
   validateProfileEdit,
   validateConnectionRequest,
+  isConnectedUser,
 };

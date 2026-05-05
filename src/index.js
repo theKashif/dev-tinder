@@ -12,6 +12,9 @@ import profileRouter from "./routes/profileRouter.js";
 import requestRouter from "./routes/requestRouter.js";
 import userRouter from "./routes/userRouter.js";
 import "./utils/cronJob.js";
+import chatRouter from "./routes/chatRouter.js";
+import Chat from "./models/chat.js";
+import { isConnectedUser } from "./utils/validate.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -45,23 +48,68 @@ app.use("/", authRouter);
 app.use("/profile", profileRouter);
 app.use("/request", requestRouter);
 app.use("/user", userRouter);
+app.use("/chat", chatRouter);
 
 app.use("/", (err, req, res, next) => {
   res.status(500).send("Something went wrong, please try again!");
 });
 
+// Todo-1: need to call the socket for loged in user only:
+// Todo-2: chat
+// - can add online/offline feature
+// - can add last seen feature
+
 io.on("connection", (socket) => {
   console.log("A user connected: ", socket.id);
 
+  // join the room
+  socket.on("join_room", (room) => {
+    console.log("join_room data=>>", room);
+    socket.join(room);
+  });
+
+  // leave the room
+  socket.on("leave_room", (room) => {
+    console.log("join_room data=>>", room);
+    socket.leave(room);
+  });
+
   // receive message from client
-  socket.on("send_message", (data) => {
-    console.log("message received at server ", data);
+  socket.on("send_message", async (data) => {
+    try {
+      const { message, roomId, senderId, receiverId } = data;
+      console.log("🚀 ~ receiverId:", receiverId);
+      console.log("🚀 ~ senderId:", senderId);
+      console.log("🚀 ~ roomId:", roomId);
+      console.log("🚀 ~ message:", message);
 
-    // Broadcast the saved message to ALL connected clients
-    io.emit("receive_message", data); // To everyone
+      await isConnectedUser(senderId, receiverId);
 
-    //  Or, broadcast to everyone EXCEPT the original sender
-    // socket.broadcast.emit("receive_message", data);
+      let chat = await Chat.findOne({
+        participants: { $all: [senderId, receiverId] },
+      });
+      if (!chat) {
+        chat = new Chat({
+          participants: [senderId, receiverId],
+          messages: [],
+        });
+        await chat.save();
+      }
+
+      chat.messages.push({ senderId, text: message });
+      chat.save();
+
+      // Broadcast the saved message to ALL connected clients
+      // io.emit("receive_message", data); // To everyone
+
+      //  Or, broadcast to everyone EXCEPT the original sender
+      // socket.broadcast.emit("receive_message", data);
+
+      // broadcast to a room
+      io.to(data?.roomId).emit("receive_message", data);
+    } catch (error) {
+      console.log("error in send_message", error.message);
+    }
   });
 
   socket.on("disconnect", () => {
