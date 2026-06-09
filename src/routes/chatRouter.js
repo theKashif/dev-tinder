@@ -37,7 +37,6 @@ chatRouter.get("/room", userAuth, async (req, res) => {
       chat: chat,
     });
   } catch (error) {
-    console.log("error in /chat/room", error.message);
     res.status(400).json({
       message: error.message || "Unable to fetch room.",
     });

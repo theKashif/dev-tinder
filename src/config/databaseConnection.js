@@ -8,6 +8,10 @@ const connectDB = async () => {
   const connectionString =
     environment === "prod" ? productionDBString : devDBString;
 
+  if (!connectionString) {
+    throw new Error("Database connection string is missing.");
+  }
+
   await mongoose.connect(connectionString);
 };
 

@@ -3,6 +3,13 @@ import User from "../models/user.js";
 import { validateSignup, validateLogin } from "../utils/validate.js";
 
 const authRouter = express.Router();
+const isProduction = process.env.ENVIRONMENT === "prod";
+const tokenCookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "lax",
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+};
 
 authRouter.post("/signup", async (req, res) => {
   const { firstName, lastName, emailId, password } = req.body;
@@ -24,9 +31,7 @@ authRouter.post("/signup", async (req, res) => {
     await user.save();
 
     const token = await user.getJwt();
-    res.cookie("token", token, {
-      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    });
+    res.cookie("token", token, tokenCookieOptions);
 
     user.password = undefined;
 
@@ -35,7 +40,6 @@ authRouter.post("/signup", async (req, res) => {
       token,
     });
   } catch (error) {
-    console.error("Error: ", error);
     res.status(400).send({
       message: error.message,
     });
@@ -56,13 +60,10 @@ authRouter.post("/login", async (req, res) => {
       throw new Error("Invalid credentials.");
     }
     const token = await user.getJwt();
-    res.cookie("token", token, {
-      expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    });
+    res.cookie("token", token, tokenCookieOptions);
     user.password = undefined;
     res.json({ user, token });
   } catch (error) {
-    console.log("Error - /login : ", error.message);
     res.status(400).send({
       message: error.message,
     });
@@ -70,9 +71,7 @@ authRouter.post("/login", async (req, res) => {
 });
 
 authRouter.post("/logout", (req, res) => {
-  res.cookie("token", null, {
-    expires: new Date(Date.now()),
-  });
+  res.clearCookie("token", tokenCookieOptions);
   res.json({ message: "logout successfully." });
 });
 
@@ -123,7 +122,6 @@ authRouter.post("/email-exist", async (req, res) => {
     }
     res.json({ emailExist, emailId });
   } catch (error) {
-    console.log("Error - /email-exist : ", error.message);
     res.status(400).send({
       message: error.message,
     });

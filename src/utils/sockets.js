@@ -14,13 +14,9 @@ const io = new Server(server, {
 
 io.on("connection", (socket) => {
   socket.on("message_received", (data) => {
-    console.log("📩 Message received:", data);
     socket.emit("message_acknowledged", {
       status: "Message received successfully",
     });
-  });
-  socket.on("disconnect", () => {
-    console.log("🔴 User disconnected:", socket.id);
   });
 });
 

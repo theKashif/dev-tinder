@@ -16,7 +16,6 @@ nodeCron.schedule("0 7 * * *", async () => {
                 $lte: endOfYesterday
             }
         }).populate("fromReqId toReqId", "emailId")
-        console.log("🚀 ~ pendingRequests:", pendingRequests)
 
         const getUniqueEmailIds = new Set();
         
@@ -25,8 +24,6 @@ nodeCron.schedule("0 7 * * *", async () => {
             getUniqueEmailIds.add(req?.toReqId?.emailId)
         })
         
-        console.log("🚀 ~ getUniqueEmailIds:", Array.from(getUniqueEmailIds))
-
     } catch (error) {
         
     }

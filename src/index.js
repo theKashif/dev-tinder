@@ -18,14 +18,21 @@ import { isConnectedUser } from "./utils/validate.js";
 
 const app = express();
 const server = http.createServer(app);
+const PORT = process.env.PORT || 3000;
+const allowedOrigins = (
+  process.env.CORS_ORIGIN || "http://localhost:3000,http://localhost:3001"
+)
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const io = new Server(server, {
   cors: {
-    origin: "*",
-    methods: ["Get", "Post"],
+    origin: process.env.SOCKET_CORS_ORIGIN || "*",
+    methods: ["GET", "POST"],
   },
 });
 
-const allowedOrigins = ["http://localhost:3000", "http://localhost:3001"];
 const corsOptions = {
   origin: (origin, callback) => {
     // Allow requests with no origin (like mobile apps or curl) or from the allowed list
@@ -60,8 +67,6 @@ app.use("/", (err, req, res, next) => {
 // - can add last seen feature
 
 io.on("connection", (socket) => {
-  console.log("A user connected: ", socket.id);
-
   // join the room
   socket.on("join_room", async (payload) => {
     try {
@@ -80,7 +85,6 @@ io.on("connection", (socket) => {
 
       socket.join(roomId);
       socket.emit("room_joined", { roomId });
-      console.log("join_room data=>>", roomId);
     } catch (error) {
       socket.emit("chat_error", { message: error.message });
     }
@@ -88,7 +92,6 @@ io.on("connection", (socket) => {
 
   // leave the room
   socket.on("leave_room", (room) => {
-    console.log("join_room data=>>", room);
     socket.leave(room);
   });
 
@@ -97,10 +100,6 @@ io.on("connection", (socket) => {
     try {
       const { message, roomId, senderId, receiverId } = data;
       const messageText = message?.trim?.();
-      console.log("🚀 ~ receiverId:", receiverId);
-      console.log("🚀 ~ senderId:", senderId);
-      console.log("🚀 ~ roomId:", roomId);
-      console.log("🚀 ~ message:", message);
 
       if (!senderId || !receiverId || !roomId) {
         throw new Error("senderId, receiverId and roomId are required.");
@@ -157,23 +156,19 @@ io.on("connection", (socket) => {
       io.to(chat._id.toString()).emit("receive_message", payload);
       socket.emit("message_saved", payload);
     } catch (error) {
-      console.log("error in send_message", error.message);
       socket.emit("chat_error", { message: error.message });
     }
-  });
-
-  socket.on("disconnect", () => {
-    console.log("User disconnected: ", socket.id);
   });
 });
 
 connectDB()
   .then(() => {
     console.log("database connected successfully");
-    server.listen(3000, () => {
-      console.log("Server is running on http://localhost:3000");
+    server.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
     });
   })
   .catch((error) => {
-    console.log("error occured while connecting database =>", error);
+    console.error("Unable to connect database.");
+    process.exit(1);
   });

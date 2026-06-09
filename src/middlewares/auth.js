@@ -28,6 +28,10 @@ const checkUserAuth = app.use("/user", (req, res, next) => {
 
 const userAuth = async (req, res, next) => {
   try {
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is missing.");
+    }
+
     const { token } = req?.cookies;
     if (!token) {
       throw new Error("Unauthenticated user, Please login first.");
@@ -41,8 +45,8 @@ const userAuth = async (req, res, next) => {
     req.user = userObj;
     next();
   } catch (error) {
-    res.json({
-      message: `Something wend wrong, please try again later! ${error.message}`,
+    res.status(401).json({
+      message: error.message || "Unauthenticated user.",
     });
   }
 };
